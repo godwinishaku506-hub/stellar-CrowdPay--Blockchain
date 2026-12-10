@@ -305,6 +305,7 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
     // set up by migration 20260602_campaign_search_vector.sql.
     // plainto_tsquery handles multi-word queries and is injection-safe.
     filters.push(`c.search_vector @@ plainto_tsquery('english', $${params.length})`);
+  }
   if (category) {
     params.push(category);
     filters.push(`c.category = $${params.length}`);
@@ -409,6 +410,15 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
   `;
   const result = await db.query(query, queryParams);
 
+  const cacheKey = `campaigns:list:${JSON.stringify({
+    status: status || 'active',
+    asset: asset || null,
+    category: category || null,
+    search: searchParam || null,
+    sort,
+    limit,
+    offset,
+  })}`;
   const payload = { total, limit, offset, campaigns: result.rows };
   cache.set(cacheKey, payload, 30_000); // 30 s TTL
   res.json(payload);
