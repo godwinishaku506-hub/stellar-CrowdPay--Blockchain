@@ -765,3 +765,9 @@ test('GET /api/campaigns keeps legacy offset paging and refuses cursors on other
   const trending = await request(listingApp([]).app).get('/api/campaigns?sort=trending&cursor=abc');
   assert.equal(trending.status, 400);
 });
+
+test('GET /api/campaigns legacy branch caches deterministically without ReferenceError', async () => {
+  const legacyTrending = await request(listingApp(listingRows(2)).app).get('/api/campaigns?sort=trending&limit=2');
+  assert.equal(legacyTrending.status, 200);
+  assert.equal(legacyTrending.body.campaigns.length, 2);
+});
