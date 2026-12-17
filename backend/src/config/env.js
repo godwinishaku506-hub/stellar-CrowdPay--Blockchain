@@ -56,6 +56,46 @@ const DEV_ONLY_VALUES = {
   WALLET_SECRET_LOCAL_KEK: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
 };
 
+function validateStellarConfig(env = process.env) {
+  const errors = [];
+  const validNetworks = new Set(['testnet', 'mainnet', 'futurenet', 'standalone']);
+  const network = String(env.STELLAR_NETWORK || '').trim().toLowerCase();
+  if (!validNetworks.has(network)) {
+    errors.push(
+      `  - STELLAR_NETWORK must be one of ${[...validNetworks].join(', ')} (got "${env.STELLAR_NETWORK || ''}")`
+    );
+  }
+
+  try {
+    const u = new URL(String(env.STELLAR_HORIZON_URL || '').trim());
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+      errors.push('  - STELLAR_HORIZON_URL must use http:// or https://');
+    }
+  } catch {
+    errors.push(
+      `  - STELLAR_HORIZON_URL is not a valid URL (got "${env.STELLAR_HORIZON_URL || ''}")`
+    );
+  }
+
+  const issuer = String(env.USDC_ISSUER || '').trim();
+  if (!/^G[A-Z2-7]{55}$/.test(issuer)) {
+    errors.push(
+      '  - USDC_ISSUER must be a valid 56-character Stellar public key starting with "G"'
+    );
+  }
+
+  const secret = String(env.PLATFORM_SECRET_KEY || '').trim();
+  if (!/^S[A-Z2-7]{55}$/.test(secret)) {
+    errors.push(
+      '  - PLATFORM_SECRET_KEY must be a valid 56-character Stellar secret seed starting with "S"'
+    );
+  }
+
+  if (errors.length) {
+    throw new Error(`Invalid Stellar configuration:\n${errors.join('\n')}`);
+  }
+}
+
 function validateEnv() {
   const missing = REQUIRED.filter((key) => !process.env[key]?.trim());
   if (missing.length) {
@@ -63,6 +103,13 @@ function validateEnv() {
     process.stderr.write(
       `\n[crowdpay] Cannot start: missing required environment variables:\n${list}\n\nSet them in your .env file.\n\n`
     );
+    process.exit(1);
+  }
+
+  try {
+    validateStellarConfig(process.env);
+  } catch (err) {
+    process.stderr.write(`\n[crowdpay] Cannot start: ${err.message}\n\n`);
     process.exit(1);
   }
 
@@ -128,6 +175,7 @@ function validateEnv() {
 
 module.exports = {
   validateEnv,
+  validateStellarConfig,
   REQUIRED,
   DEV_ONLY_VALUES,
   LOG_LEVELS,
