@@ -9,8 +9,8 @@ CrowdPay uses [GrantFox](https://grantfox.xyz) to fund and coordinate open-sourc
 ### Docker (fastest)
 
 ```bash
-git clone https://github.com/Savitura/crowdpay.git
-cd crowdpay
+git clone https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain.git
+cd stellar-CrowdPay--Blockchain
 cp .env.example .env                  # docker compose DB credentials
 cp backend/.env.example backend/.env  # backend config (single source of truth)
 docker compose up
@@ -43,12 +43,13 @@ curl "https://friendbot.stellar.org?addr=<PLATFORM_PUBLIC_KEY>"
 
 ## Picking Up an Issue
 
-1. Find an open, unassigned issue in [GitHub Issues](https://github.com/Savitura/crowdpay/issues)
+1. Find an open, unassigned issue in [GitHub Issues](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/issues)
 2. Comment to claim it — wait for assignment before starting
 3. Fork and branch off `main`: `feat/issue-<number>-short-description`
 4. Stay current with `git rebase origin/main`
 
 Read the full issue body before writing any code. Each issue has an acceptance criteria checklist — that's what your PR needs to satisfy.
+Use the [issue triage guide](docs/issue-triage.md) to understand labels and set backlog priority.
 
 ---
 

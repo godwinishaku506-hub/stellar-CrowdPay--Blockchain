@@ -1,6 +1,6 @@
-# CrowdPay....
+# CrowdPay
 
-[![CI](https://github.com/Savitura/crowdpay/actions/workflows/ci.yml/badge.svg)](https://github.com/Savitura/crowdpay/actions/workflows/ci.yml)
+[![CI](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/actions/workflows/ci.yml/badge.svg)](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/actions/workflows/ci.yml)
 
 **Blockchain-powered crowdfunding for the internet.**
 
@@ -55,7 +55,7 @@ Backend  ───────────────────────�
 ## Project Structure
 
 ```
-crowdpay/
+stellar-CrowdPay--Blockchain/
 ├── backend/
 │   ├── src/
 │   │   ├── config/          # env, database, stellar client, logger, constants
@@ -86,8 +86,8 @@ crowdpay/
 ### With Docker (recommended)
 
 ```bash
-git clone https://github.com/Savitura/crowdpay
-cd crowdpay
+git clone https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain.git
+cd stellar-CrowdPay--Blockchain
 cp .env.example .env                  # docker compose DB credentials
 cp backend/.env.example backend/.env  # backend config (single source of truth)
 docker compose up
@@ -106,16 +106,29 @@ The database schema is applied automatically. Hot-reload is active for both proc
 ```bash
 # Prerequisites: Node.js 20+, PostgreSQL 15+
 
-cd backend && npm install && cp .env.example .env
-# Fill in .env (see Environment Variables below)
-npm run migrate:fresh
+# Run from the repository root:
+npm install
+cp backend/.env.example backend/.env
+# Fill in backend/.env (see Environment Variables below)
+npm run migrate:fresh --prefix backend
 
-cd ../frontend && npm install
-
-# Two terminals:
-cd backend  && npm run dev   # http://localhost:3001
-cd frontend && npm run dev   # http://localhost:5173
+# In two terminals, from the repository root:
+npm run dev --prefix backend   # http://localhost:3001
+npm run dev --prefix frontend  # http://localhost:5173
 ```
+
+### Root-level commands
+
+Run these from the repository root after installing dependencies:
+
+| Command | Action |
+|---|---|
+| `npm run start` | Start the Docker Compose services |
+| `npm run migrate` | Apply pending backend database migrations |
+| `npm run seed` | Seed the configured database |
+| `npm test` | Run backend and frontend tests |
+| `npm run lint` | Lint backend and frontend |
+| `npm run e2e` | Run the Playwright end-to-end suite |
 
 ### Environment Variables
 
@@ -193,10 +206,10 @@ migrations without a verified backup taken in the last 24 hours.**
 
 ---
 
-## Part of Savitura
+## Project links
 
-- **[Fluxa](https://github.com/Savitura/Fluxa)** — the payment infrastructure layer
-- **[SaviTools](https://github.com/Savitura/Savitools)** — developer tools for Stellar builders
+- [Source repository](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain)
+- [Issues and feature requests](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/issues)
 
 ---
 
