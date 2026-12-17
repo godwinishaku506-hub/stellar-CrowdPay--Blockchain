@@ -1,6 +1,6 @@
-# CrowdPay....
+# CrowdPay
 
-[![CI](https://github.com/Savitura/crowdpay/actions/workflows/ci.yml/badge.svg)](https://github.com/Savitura/crowdpay/actions/workflows/ci.yml)
+[![CI](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/actions/workflows/ci.yml/badge.svg)](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/actions/workflows/ci.yml)
 
 **Blockchain-powered crowdfunding for the internet.**
 
@@ -55,7 +55,7 @@ Backend  ───────────────────────�
 ## Project Structure
 
 ```
-crowdpay/
+stellar-CrowdPay--Blockchain/
 ├── backend/
 │   ├── src/
 │   │   ├── config/          # env, database, stellar client, logger, constants
@@ -86,8 +86,8 @@ crowdpay/
 ### With Docker (recommended)
 
 ```bash
-git clone https://github.com/Savitura/crowdpay
-cd crowdpay
+git clone https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain
+cd stellar-CrowdPay--Blockchain
 cp .env.example .env                  # docker compose DB credentials
 cp backend/.env.example backend/.env  # backend config (single source of truth)
 docker compose up
