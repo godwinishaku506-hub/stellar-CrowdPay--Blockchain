@@ -47,7 +47,10 @@ export default function App() {
               <Route path="/developer" element={<Developer />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
-              <Route path="/my-contributions" element={<Navigate to="/dashboard?tab=contributions" replace />} />
+              <Route
+                path="/my-contributions"
+                element={<Navigate to="/dashboard?tab=contributions" replace />}
+              />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </ToastProvider>

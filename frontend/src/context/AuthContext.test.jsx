@@ -232,4 +232,49 @@ describe('AuthContext', () => {
       expect(stored).toMatchObject({ id: 2, name: 'Bob Updated', role: 'admin' });
     });
   });
+
+  describe('Session bootstrap edge cases', () => {
+    function renderProvider() {
+      return render(
+        <AuthProvider>
+          <TestConsumer />
+        </AuthProvider>
+      );
+    }
+
+    it('does not call the API when there is no cached session', async () => {
+      renderProvider();
+      await waitFor(() => expect(screen.getByTestId('ready')).toHaveTextContent('ready'));
+      expect(api.getMe).not.toHaveBeenCalled();
+    });
+
+    it('clears an expired session when api.getMe returns 404', async () => {
+      localStorage.setItem('cp_user', JSON.stringify({ id: 1, name: 'Alice' }));
+      api.getMe.mockRejectedValue(Object.assign(new Error('Not found'), { status: 404 }));
+      renderProvider();
+      await waitFor(() => expect(screen.getByTestId('ready')).toHaveTextContent('ready'));
+      expect(screen.getByTestId('user')).toHaveTextContent('no-user');
+      expect(localStorage.getItem('cp_user')).toBeNull();
+    });
+
+    it('keeps the cached session on transient server errors', async () => {
+      localStorage.setItem('cp_user', JSON.stringify({ id: 1, name: 'Alice' }));
+      api.getMe.mockRejectedValue(Object.assign(new Error('Boom'), { status: 500 }));
+      renderProvider();
+      await waitFor(() => expect(screen.getByTestId('ready')).toHaveTextContent('ready'));
+      expect(screen.getByTestId('user')).toHaveTextContent('Alice');
+      expect(localStorage.getItem('cp_user')).not.toBeNull();
+    });
+
+    it('logout clears local state even when the API call fails', async () => {
+      localStorage.setItem('cp_user', JSON.stringify({ id: 2, name: 'Bob', role: 'admin' }));
+      api.getMe.mockResolvedValue({ id: 2, name: 'Bob', role: 'admin' });
+      api.logout.mockRejectedValue(new Error('network down'));
+      renderProvider();
+      await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('Bob'));
+      fireEvent.click(screen.getByTestId('btn-logout'));
+      await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('no-user'));
+      expect(localStorage.getItem('cp_user')).toBeNull();
+    });
+  });
 });

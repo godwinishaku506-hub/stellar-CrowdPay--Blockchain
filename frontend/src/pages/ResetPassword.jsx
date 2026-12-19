@@ -52,29 +52,50 @@ export default function ResetPassword() {
   if (!token) {
     return (
       <main className="container" style={{ paddingTop: '4rem', maxWidth: '400px' }}>
-        <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '1rem' }}>{t('resetPassword.invalidTitle')}</h1>
+        <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '1rem' }}>
+          {t('resetPassword.invalidTitle')}
+        </h1>
         <p style={{ color: 'var(--color-text-hint)', marginBottom: '1.5rem' }}>
           {t('resetPassword.invalidBody')}
         </p>
-        <Link to="/forgot-password" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>{t('resetPassword.requestNew')}</Link>
+        <Link to="/forgot-password" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>
+          {t('resetPassword.requestNew')}
+        </Link>
       </main>
     );
   }
 
   return (
     <main className="container" style={{ paddingTop: '4rem', maxWidth: '400px' }}>
-      <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>{t('resetPassword.title')}</h1>
+      <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>
+        {t('resetPassword.title')}
+      </h1>
       <p style={{ color: 'var(--color-text-hint)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
         {t('resetPassword.body')}
       </p>
 
       {success ? (
-        <div style={{ padding: '1rem', backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success-text)', borderRadius: '0.5rem', fontSize: '0.9rem', marginBottom: '1.5rem', border: '1px solid var(--color-success-border)' }}>
+        <div
+          style={{
+            padding: '1rem',
+            backgroundColor: 'var(--color-success-bg)',
+            color: 'var(--color-success-text)',
+            borderRadius: '0.5rem',
+            fontSize: '0.9rem',
+            marginBottom: '1.5rem',
+            border: '1px solid var(--color-success-border)',
+          }}
+        >
           {t('resetPassword.success')}
         </div>
       ) : (
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          <label className="label-strong" htmlFor="reset-password">{t('resetPassword.newPassword')}</label>
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
+        >
+          <label className="label-strong" htmlFor="reset-password">
+            {t('resetPassword.newPassword')}
+          </label>
           <input
             id="reset-password"
             type="password"
@@ -84,7 +105,9 @@ export default function ResetPassword() {
             required
             minLength={8}
           />
-          <label className="label-strong" htmlFor="reset-confirm-password">{t('resetPassword.confirmPassword')}</label>
+          <label className="label-strong" htmlFor="reset-confirm-password">
+            {t('resetPassword.confirmPassword')}
+          </label>
           <input
             id="reset-confirm-password"
             type="password"
@@ -94,8 +117,17 @@ export default function ResetPassword() {
             required
             minLength={8}
           />
-          {error && <p role="alert" style={{ color: 'var(--color-status-error)', fontSize: '0.875rem' }}>{error}</p>}
-          <button type="submit" className="btn-primary" disabled={loading} style={{ padding: '0.8rem' }}>
+          {error && (
+            <p role="alert" style={{ color: 'var(--color-status-error)', fontSize: '0.875rem' }}>
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={loading}
+            style={{ padding: '0.8rem' }}
+          >
             {loading ? t('common.loading') : t('resetPassword.submit')}
           </button>
         </form>

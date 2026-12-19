@@ -375,11 +375,13 @@ export default function ContributeModal({
       const existingSum = contributedSoFar;
       const maxPerUser = Number(campaign.max_per_user);
       if (existingSum + amountNum > maxPerUser) {
-        setError(t('contribute.aboveMaximumPerUser', {
-          existing: existingSum,
-          limit: maxPerUser,
-          asset: campaign.asset_type,
-        }));
+        setError(
+          t('contribute.aboveMaximumPerUser', {
+            existing: existingSum,
+            limit: maxPerUser,
+            asset: campaign.asset_type,
+          })
+        );
         return;
       }
     }
@@ -770,7 +772,11 @@ export default function ContributeModal({
               )}
 
               {feeBps > 0 && destAmount && Number(destAmount) > 0 && (
-                <div className="alert alert--info" style={{ marginTop: '0.85rem', fontSize: '0.875rem' }} role="status">
+                <div
+                  className="alert alert--info"
+                  style={{ marginTop: '0.85rem', fontSize: '0.875rem' }}
+                  role="status"
+                >
                   {feeError ? (
                     <p style={{ color: 'var(--color-danger-text, #dc2626)' }}>{feeError}</p>
                   ) : feePreview ? (
@@ -872,12 +878,17 @@ export default function ContributeModal({
               style={{ marginBottom: '1rem' }}
               role={phase === 'failed' ? 'alert' : 'status'}
             >
-              {phase === 'failed'
-                ? error
-                : t('contribute.paymentPendingBody')}
+              {phase === 'failed' ? error : t('contribute.paymentPendingBody')}
             </p>
             {result?.tx_hash && (
-              <p style={{ fontSize: '0.875rem', marginBottom: '1rem', wordBreak: 'break-all', textAlign: 'center' }}>
+              <p
+                style={{
+                  fontSize: '0.875rem',
+                  marginBottom: '1rem',
+                  wordBreak: 'break-all',
+                  textAlign: 'center',
+                }}
+              >
                 <a
                   href={stellarExpertTxUrl(result.tx_hash)}
                   target="_blank"
@@ -888,7 +899,12 @@ export default function ContributeModal({
                 </a>
               </p>
             )}
-            <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={handleClose}>
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ width: '100%' }}
+              onClick={handleClose}
+            >
               {t('common.close')}
             </button>
           </div>
@@ -1011,7 +1027,11 @@ export default function ContributeModal({
                         url: `${window.location.origin}/campaigns/${campaign.id}`,
                       })
                     );
-                    window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank', 'noopener,noreferrer');
+                    window.open(
+                      `https://twitter.com/intent/tweet?text=${text}`,
+                      '_blank',
+                      'noopener,noreferrer'
+                    );
                   }}
                 >
                   {t('contribute.shareOnX')}

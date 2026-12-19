@@ -89,9 +89,13 @@ export default function Widget() {
     return (
       <div style={displayStyles.shell} aria-busy="true" aria-label="Loading campaign">
         <div style={displayStyles.card}>
-          <div style={{ ...styles.skeleton, height: '16px', width: '60%', marginBottom: '0.6rem' }} />
+          <div
+            style={{ ...styles.skeleton, height: '16px', width: '60%', marginBottom: '0.6rem' }}
+          />
           <div style={{ ...styles.skeleton, height: '8px', marginBottom: '0.6rem' }} />
-          <div style={{ ...styles.skeleton, height: '12px', width: '45%', marginBottom: '0.5rem' }} />
+          <div
+            style={{ ...styles.skeleton, height: '12px', width: '45%', marginBottom: '0.5rem' }}
+          />
           <div style={{ ...styles.skeleton, height: '12px', width: '30%' }} />
         </div>
       </div>

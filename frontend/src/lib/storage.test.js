@@ -21,21 +21,21 @@ describe('storage helpers', () => {
   });
 
   it('does not throw when getItem is unavailable', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    vi.spyOn(window.window.Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('Storage is disabled');
     });
     expect(getStorageItem('any-key')).toBeNull();
   });
 
   it('does not throw when setItem is unavailable', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    vi.spyOn(window.window.Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('Storage is disabled');
     });
     expect(setStorageItem('any-key', 'value')).toBe(false);
   });
 
   it('does not throw when removeItem is unavailable', () => {
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+    vi.spyOn(window.window.Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('Storage is disabled');
     });
     expect(removeStorageItem('any-key')).toBe(false);

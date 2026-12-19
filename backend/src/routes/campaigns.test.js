@@ -111,6 +111,37 @@ test('GET /api/campaigns/:id/embed preserves UUIDs and returns live widget data'
   assert.equal(response.body.contributor_count, 2);
 });
 
+test('GET /api/campaigns/:id/embed is CORS-open, cacheable, hides non-public campaigns and private fields', async () => {
+  let sql;
+  const app = buildApp({
+    queryImpl: async (text) => {
+      if (text.includes('backer_count')) {
+        sql = text;
+        return {
+          rows: [{
+            id: 'c1', title: 'T', description: 'x'.repeat(300), target_amount: '100',
+            raised_amount: '10', asset_type: 'XLM', status: 'active', backer_count: 1,
+            creator_id: 'secret', wallet_public_key: 'secret',
+          }],
+        };
+      }
+      return { rows: [] };
+    },
+    buildWithdrawalTransactionImpl: async () => '',
+    insertWithdrawalPendingSignaturesImpl: async () => 'tx-row',
+  });
+  const response = await request(app).get('/api/campaigns/c1/embed');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['access-control-allow-origin'], '*');
+  assert.match(response.headers['cache-control'], /public/);
+  assert.equal(response.headers['x-content-type-options'], 'nosniff');
+  assert.match(sql, /deleted_at IS NULL/);
+  assert.match(sql, /'suspended'/);
+  assert.equal(response.body.description.length, 203);
+  assert.equal(response.body.creator_id, undefined);
+  assert.equal(response.body.wallet_public_key, undefined);
+});
+
 test('GET /api/campaigns/:id/analytics returns documented public analytics', async () => {
   const app = buildApp({
     queryImpl: async (text) => {

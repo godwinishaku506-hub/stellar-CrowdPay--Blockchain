@@ -253,7 +253,9 @@ describe('ContributeModal custodial payment and finalization', () => {
     await advancePoll(15);
     expect(api.getContributionFinalization).toHaveBeenCalledTimes(15);
     expect(screen.getByRole('heading', { name: /confirmation pending/i })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/could not confirm whether this transaction reached the stellar ledger/i);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /could not confirm whether this transaction reached the stellar ledger/i
+    );
     expect(onSuccess).not.toHaveBeenCalled();
 
     await advancePoll(3);

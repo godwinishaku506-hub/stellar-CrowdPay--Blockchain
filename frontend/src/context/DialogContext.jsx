@@ -94,11 +94,23 @@ export function DialogProvider({ children }) {
               {dialog.message}
             </p>
             {dialog.options.summary && dialog.options.summary.length > 0 && (
-              <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.25rem 0.75rem', fontSize: '0.875rem' }}>
+              <dl
+                style={{
+                  margin: 0,
+                  display: 'grid',
+                  gridTemplateColumns: 'auto 1fr',
+                  gap: '0.25rem 0.75rem',
+                  fontSize: '0.875rem',
+                }}
+              >
                 {dialog.options.summary.map((row) => (
                   <>
-                    <dt key={`dt-${row.label}`} style={{ color: 'var(--color-text-hint, #888)' }}>{row.label}</dt>
-                    <dd key={`dd-${row.label}`} style={{ margin: 0, fontWeight: 600 }}>{row.value}</dd>
+                    <dt key={`dt-${row.label}`} style={{ color: 'var(--color-text-hint, #888)' }}>
+                      {row.label}
+                    </dt>
+                    <dd key={`dd-${row.label}`} style={{ margin: 0, fontWeight: 600 }}>
+                      {row.value}
+                    </dd>
                   </>
                 ))}
               </dl>

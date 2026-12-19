@@ -296,13 +296,25 @@ export default function DepositModal({ onClose, onSuccess }) {
                 {error}
               </p>
             )}
-            <p style={{ marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-              The deposit could not be completed. You can try again with a different anchor or amount.
+            <p
+              style={{
+                marginBottom: '1rem',
+                fontSize: '0.875rem',
+                color: 'var(--color-text-secondary)',
+              }}
+            >
+              The deposit could not be completed. You can try again with a different anchor or
+              amount.
             </p>
-            <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => {
-              setPhase('form');
-              setError('');
-            }}>
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ width: '100%' }}
+              onClick={() => {
+                setPhase('form');
+                setError('');
+              }}
+            >
               Try Again
             </button>
           </div>

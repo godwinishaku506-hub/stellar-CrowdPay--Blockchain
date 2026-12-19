@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import CampaignCard from '../components/CampaignCard';
@@ -238,7 +238,11 @@ export default function Home() {
               state={{ from: location.pathname + location.search }}
               style={{ flex: '1 1 140px', minWidth: '140px' }}
             >
-              <button type="button" className="btn-secondary" style={{ fontSize: '1rem', padding: '0.75rem 1.5rem', width: '100%' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: '1rem', padding: '0.75rem 1.5rem', width: '100%' }}
+              >
                 {t('login.title')}
               </button>
             </Link>

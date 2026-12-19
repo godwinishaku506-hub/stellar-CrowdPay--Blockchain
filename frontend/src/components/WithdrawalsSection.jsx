@@ -515,7 +515,7 @@ export default function WithdrawalsSection({ campaign, milestones = [], user, on
                         runAction(
                           row.id,
                           () => api.cancelWithdrawal(row.id, { reason: 'Cancelled by creator' }),
-                          'Withdrawal cancelled',
+                          'Withdrawal cancelled'
                         );
                       }}
                       style={{ fontSize: '0.8rem' }}
@@ -644,7 +644,11 @@ export default function WithdrawalsSection({ campaign, milestones = [], user, on
                                     label: 'Amount',
                                     value: `${Number(row.amount).toLocaleString()} ${campaign.asset_type}`,
                                   },
-                                  { label: 'Destination', value: row.destination_key, monospace: true },
+                                  {
+                                    label: 'Destination',
+                                    value: row.destination_key,
+                                    monospace: true,
+                                  },
                                   { label: 'Request ID', value: row.id },
                                 ],
                                 confirmLabel: 'Approve & submit',
@@ -654,7 +658,7 @@ export default function WithdrawalsSection({ campaign, milestones = [], user, on
                               runAction(
                                 row.id,
                                 () => api.approveWithdrawalPlatform(row.id),
-                                'Withdrawal approved',
+                                'Withdrawal approved'
                               );
                             }}
                             style={{ fontSize: '0.8rem' }}

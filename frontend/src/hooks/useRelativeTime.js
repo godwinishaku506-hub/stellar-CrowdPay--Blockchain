@@ -10,9 +10,9 @@ function getRelative(date, locale) {
   const abs = Math.abs(seconds);
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 
-  if (abs < 60)     return rtf.format(Math.round(seconds), 'second');
-  if (abs < 3600)   return rtf.format(Math.round(seconds / 60), 'minute');
-  if (abs < 86400)  return rtf.format(Math.round(seconds / 3600), 'hour');
+  if (abs < 60) return rtf.format(Math.round(seconds), 'second');
+  if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86400) return rtf.format(Math.round(seconds / 3600), 'hour');
   if (abs < 604800) return rtf.format(Math.round(seconds / 86400), 'day');
   // Fall back to absolute date for older events
   return dateObj.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
