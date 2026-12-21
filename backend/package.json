@@ -22,7 +22,7 @@
     "backfill-contributions": "node src/scripts/backfillContributions.js"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.410.0",
+    "@aws-sdk/client-s3": "^3.1193.0",
     "@sentry/node": "^10.55.0",
     "@stellar/stellar-sdk": "^12.3.0",
     "bcryptjs": "^2.4.3",
@@ -30,14 +30,14 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "express-rate-limit": "^8.4.1",
+    "express-rate-limit": "^8.7.6",
     "express-validator": "^7.0.1",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "node-cron": "^3.0.3",
     "nodemailer": "^8.0.6",
-    "pg": "^8.11.5",
+    "pg": "^8.23.1",
     "sanitize-html": "^2.18.1",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
@@ -49,6 +49,6 @@
     "eslint": "^9.39.4",
     "nodemon": "^3.1.0",
     "proxyquire": "^2.1.3",
-    "supertest": "^7.2.2"
+    "supertest": "^7.3.2"
   }
 }
