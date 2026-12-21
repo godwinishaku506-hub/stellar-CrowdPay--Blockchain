@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build  # outputs to /app/dist
 
 # ── Stage 2: serve with nginx ───────────────────────────────────────────────
-FROM nginx:1.25-alpine AS runner
+FROM nginx:1.31-alpine AS runner
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 # CSP is generated at container start from env vars; copy the template and
