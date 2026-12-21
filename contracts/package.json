@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Stellar transaction scripts for CrowdPay",
   "dependencies": {
-    "@stellar/stellar-sdk": "^12.3.0",
+    "@stellar/stellar-sdk": "^17.5.0",
     "dotenv": "^16.4.5"
   }
 }
