@@ -205,12 +205,6 @@ async function handlePayment(campaignId, walletPublicKey, payment) {
   const client = await db.connect();
   let postCommitHooks = null;
   try {
-    const existing = await client.query(
-      "SELECT id FROM contributions WHERE tx_hash = $1",
-      [txHash],
-    );
-    if (existing.rows.length > 0) return;
-
     const { rows: txRows } = await client.query(
       `SELECT metadata FROM stellar_transactions WHERE tx_hash = $1 AND kind = 'contribution'`,
       [txHash],
@@ -241,6 +235,7 @@ async function handlePayment(campaignId, walletPublicKey, payment) {
           anchor_asset, anchor_amount, payment_type, source_amount, source_asset,
           conversion_rate, path, tx_hash, platform_fee_amount, display_name)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, $15, $16)
+       ON CONFLICT (tx_hash) DO NOTHING
        RETURNING id`,
       [
         campaignId,
@@ -261,6 +256,15 @@ async function handlePayment(campaignId, walletPublicKey, payment) {
         displayName,
       ],
     );
+    if (!inserted.length) {
+      await client.query("ROLLBACK");
+      logger.warn("Duplicate contribution ignored", {
+        campaign_id: campaignId,
+        tx_hash: txHash,
+        reason: "tx_hash already indexed",
+      });
+      return;
+    }
 
     const { rows: fundedRows } = await client.query(
       `UPDATE campaigns

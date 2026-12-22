@@ -7,6 +7,8 @@ async function insertContributionSubmitted(client, row) {
        (kind, status, tx_hash, campaign_id, initiated_by_user_id,
         unsigned_xdr, signed_xdr, metadata)
      VALUES ('contribution', 'submitted', $1, $2, $3, $4, $5, $6::jsonb)
+     ON CONFLICT (tx_hash) DO UPDATE
+     SET tx_hash = EXCLUDED.tx_hash
      RETURNING id`,
     [
       row.txHash,

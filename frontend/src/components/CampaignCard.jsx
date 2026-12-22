@@ -104,7 +104,7 @@ export default function CampaignCard({ campaign, featured }) {
         </p>
         {featured && campaign.featured_note && (
           <p style={{ ...styles.desc, fontStyle: 'italic', color: '#854d0e', background: '#fef9c3', padding: '0.5rem', borderRadius: '4px', borderLeft: '4px solid #fde047' }}>
-            "{campaign.featured_note}"
+            &quot;{campaign.featured_note}&quot;
           </p>
         )}
         <div

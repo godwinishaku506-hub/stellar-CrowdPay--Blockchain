@@ -159,6 +159,7 @@ export default function Campaign() {
   const [inviteError, setInviteError] = useState("");
   const [inviteSuccess, setInviteSuccess] = useState(false);
   const [showQR, setShowQR] = useState(false);
+  const [showEmbedSection, setShowEmbedSection] = useState(false);
   const [embedCopied, setEmbedCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [isEditingCampaign, setIsEditingCampaign] = useState(false);
@@ -798,7 +799,7 @@ export default function Campaign() {
             >
               This campaign did not reach its goal. You can refund all
               contributors — this will build and sign a Stellar transaction that
-              returns each contributor's exact amount.
+              returns each contributor&apos;s exact amount.
             </p>
             {refundError && (
               <p
@@ -1753,36 +1754,16 @@ export default function Campaign() {
                 onClick={() => setShowAll((prev) => !prev)}
                 style={{ padding: '0.5rem 1.5rem', fontSize: '0.9rem', cursor: 'pointer' }}
               >
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={updateBusy}
-                >
-                  {updateBusy
-                    ? "Saving..."
-                    : editingUpdateId
-                      ? "Save update"
-                      : "Post update"}
-                </button>
-
-                {editingUpdateId && (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={cancelUpdateEdit}
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
-            </form>
+                {showAll ? "Show fewer" : "Show all"}
+              </button>
+            </div>
           )}
 
           {updates.length === 0 ? (
             <p
               style={{ color: "var(--color-text-muted)", marginBottom: "1rem" }}
             >
-              No updates yet — the creator hasn't posted anything.
+              No updates yet — the creator hasn&apos;t posted anything.
             </p>
           ) : (
             <div
@@ -1846,7 +1827,28 @@ export default function Campaign() {
                           Edit
                         </button>
                       )}
-
+                        {canEditUpdate(update) && (
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() => deleteUpdate(update.id)}
+                            style={{
+                              fontSize: "0.85rem",
+                              padding: "0.4rem 0.75rem",
+                              color: "var(--color-status-error)",
+                            }}
+                          >
+                            Delete
+                          </button>
+                        )}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      )}
 
           <h2 style={styles.sectionTitle}>
             Backer Wall{" "}

@@ -77,6 +77,7 @@ export function AuthProvider({ children }) {
     try {
       await api.logout();
     } catch {
+      // Ignore logout API failures and clear local auth state anyway.
     }
     setUser(null);
     localStorage.removeItem('cp_user');

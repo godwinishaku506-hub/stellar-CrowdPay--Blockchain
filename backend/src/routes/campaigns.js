@@ -24,6 +24,7 @@ const {
   validateRequest,
 } = require('../middleware/validation');
 const asyncHandler = require('../utils/asyncHandler');
+const { getPagination, getPaginationMetadata } = require('../utils/pagination');
 
 const crypto = require('crypto');
 
@@ -127,7 +128,7 @@ const MILESTONE_PERCENT_SCALE = 10000;
 const MILESTONE_LIMIT = 5;
 
 function normalizeMilestonesInput(input) {
-  if (input == null) return [];
+  if (input === null || input === undefined) return [];
   if (!Array.isArray(input)) {
     throw new Error('milestones must be an array');
   }
@@ -212,8 +213,7 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
    *                     type: object
    */
   const { search, status, asset, sort = 'newest' } = req.query;
-  const limit = Math.min(Number(req.query.limit || 20), 100);
-  const offset = Math.max(Number(req.query.offset || 0), 0);
+  const { limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
   const filters = [];
   const params = [];
 
@@ -244,11 +244,11 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
   const total = countResult.rows[0]?.total || 0;
 
   const sortExpressions = {
-    newest: 'c.created_at DESC',
-    ending_soon: 'c.deadline ASC NULLS LAST',
-    most_funded: 'c.raised_amount DESC',
-    most_backed: '(SELECT COUNT(*) FROM contributions ctr WHERE ctr.campaign_id = c.id) DESC',
-    closest_to_goal: '(c.raised_amount / NULLIF(c.target_amount, 0)) DESC NULLS LAST, c.raised_amount DESC',
+    newest: 'c.created_at DESC, c.id DESC',
+    ending_soon: 'c.deadline ASC NULLS LAST, c.id DESC',
+    most_funded: 'c.raised_amount DESC, c.id DESC',
+    most_backed: '(SELECT COUNT(*) FROM contributions ctr WHERE ctr.campaign_id = c.id) DESC, c.id DESC',
+    closest_to_goal: '(c.raised_amount / NULLIF(c.target_amount, 0)) DESC NULLS LAST, c.raised_amount DESC, c.id DESC',
   };
   const orderBy = sortExpressions[sort] || sortExpressions.newest;
 
@@ -267,7 +267,13 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
   `;
   const result = await db.query(query, [...params, limit, offset]);
 
-  res.json({ total, limit, offset, campaigns: result.rows });
+  res.json({
+    total,
+    limit,
+    offset,
+    pagination: getPaginationMetadata({ limit, offset, total }),
+    campaigns: result.rows,
+  });
 }));
 
 router.get('/mine', requireAuth, asyncHandler(async (req, res) => {
@@ -919,7 +925,7 @@ router.get('/:id/updates', asyncHandler(async (req, res) => {
      FROM campaign_updates cu
      JOIN users u ON u.id = cu.author_id
      WHERE cu.campaign_id = $1
-     ORDER BY cu.created_at DESC
+     ORDER BY cu.created_at DESC, cu.id DESC
      LIMIT $2 OFFSET $3`,
     [req.params.id, limit, offset]
   );

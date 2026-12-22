@@ -47,7 +47,7 @@ router.get(
      FROM campaign_updates cu
      JOIN users u ON u.id = cu.author_id
      WHERE cu.campaign_id = $1
-     ORDER BY cu.created_at DESC`,
+     ORDER BY cu.created_at DESC, cu.id DESC`,
       [req.params.id],
     );
 

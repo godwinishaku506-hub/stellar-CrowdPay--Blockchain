@@ -801,7 +801,7 @@ export default function ContributeModal({ campaign, onClose, onSuccess, guestFre
                 marginBottom: '1rem',
               }} />
               <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.95rem' }}>
-                Your payment was submitted. We're waiting for it to be confirmed on the Stellar ledger, which usually takes 3–5 seconds.
+                Your payment was submitted. We are waiting for it to be confirmed on the Stellar ledger, which usually takes 3–5 seconds.
               </p>
             </div>
             {result?.tx_hash && (

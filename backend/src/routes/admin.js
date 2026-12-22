@@ -4,6 +4,7 @@ const logger = require('../config/logger');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { reconcileSingleCampaign } = require('../services/reconciliation');
 const cache = require('../utils/cache');
+const { getPagination, getPaginationMetadata } = require('../utils/pagination');
 
 router.use(requireAuth);
 router.use(requireAdmin);
@@ -57,6 +58,7 @@ router.get('/stats', async (req, res) => {
 router.get('/campaigns', async (req, res) => {
   try {
     const { status, include_deleted } = req.query;
+    const { limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
     const params = [];
     let where = 'WHERE 1=1';
 
@@ -77,10 +79,27 @@ router.get('/campaigns', async (req, res) => {
        FROM campaigns c 
        JOIN users u ON c.creator_id = u.id
        ${where}
-       ORDER BY c.created_at DESC`,
-      params
+       ORDER BY c.created_at DESC, c.id DESC
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, limit, offset]
     );
-    res.json(rows);
+    const countFilters = [];
+    const countParams = [];
+    if (include_deleted !== 'true') countFilters.push('c.deleted_at IS NULL');
+    if (status) {
+      countParams.push(status);
+      countFilters.push(`c.status = $${countParams.length}`);
+    }
+    const countWhere = countFilters.length ? `WHERE ${countFilters.join(' AND ')}` : '';
+    const countResult = await db.query(
+      `SELECT COUNT(*) FROM campaigns c ${countWhere}`,
+      countParams
+    );
+    const total = parseInt(countResult.rows[0].count, 10);
+    res.json({
+      campaigns: rows,
+      pagination: getPaginationMetadata({ limit, offset, total }),
+    });
   } catch (err) {
     logger.error('Error fetching campaigns for admin', { error: err.message });
     res.status(500).json({ error: 'Failed to fetch campaigns' });
@@ -288,6 +307,7 @@ router.patch('/campaigns/:id/unfeature', async (req, res) => {
 router.get('/users', async (req, res) => {
   try {
     const { include_banned } = req.query;
+    const { limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
     let where = 'WHERE 1=1';
 
     if (include_banned !== 'true') {
@@ -300,10 +320,18 @@ router.get('/users', async (req, res) => {
               (SELECT COUNT(*) FROM contributions WHERE sender_public_key = u.wallet_public_key) as contribution_count
        FROM users u
        ${where}
-       ORDER BY u.created_at DESC`,
-      []
+       ORDER BY u.created_at DESC, u.id DESC
+       LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
-    res.json(rows);
+    const countResult = await db.query(
+      `SELECT COUNT(*) FROM users u ${include_banned === 'true' ? '' : 'WHERE u.is_banned = false'}`
+    );
+    const total = parseInt(countResult.rows[0].count, 10);
+    res.json({
+      users: rows,
+      pagination: getPaginationMetadata({ limit, offset, total }),
+    });
   } catch (err) {
     logger.error('Error fetching users for admin', { error: err.message });
     res.status(500).json({ error: 'Failed to fetch users' });
@@ -399,16 +427,17 @@ router.patch('/users/:id/unban', async (req, res) => {
  */
 router.get('/audit-log', async (req, res) => {
   try {
-    const { limit = 100, offset = 0 } = req.query;
-    const limitNum = Math.min(parseInt(limit) || 100, 1000);
-    const offsetNum = parseInt(offset) || 0;
+    const { limit: limitNum, offset: offsetNum } = getPagination(req.query, {
+      defaultLimit: 100,
+      maxLimit: 1000,
+    });
 
     const { rows } = await db.query(
       `SELECT a.id, a.admin_user_id, u.email as admin_email, a.action_type, 
               a.target_type, a.target_id, a.details, a.created_at
        FROM admin_actions a
        JOIN users u ON a.admin_user_id = u.id
-       ORDER BY a.created_at DESC
+       ORDER BY a.created_at DESC, a.id DESC
        LIMIT $1 OFFSET $2`,
       [limitNum, offsetNum]
     );
@@ -418,11 +447,7 @@ router.get('/audit-log', async (req, res) => {
 
     res.json({
       actions: rows,
-      pagination: {
-        limit: limitNum,
-        offset: offsetNum,
-        total: total
-      }
+      pagination: getPaginationMetadata({ limit: limitNum, offset: offsetNum, total }),
     });
   } catch (err) {
     logger.error('Error fetching audit log', { error: err.message });

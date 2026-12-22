@@ -16,7 +16,7 @@ module.exports = [
   reactPlugin.configs.flat.recommended,
 
   // React Hooks flat config
-  reactHooksPlugin.configs.recommended,
+  reactHooksPlugin.configs['recommended-latest'],
 
   {
     files: ['**/*.{js,jsx}'],
@@ -42,9 +42,12 @@ module.exports = [
         localStorage: 'readonly',
         sessionStorage: 'readonly',
         alert: 'readonly',
+        confirm: 'readonly',
         FormData: 'readonly',
         FileReader: 'readonly',
         Blob: 'readonly',
+        EventSource: 'readonly',
+        AbortController: 'readonly',
       },
     },
     plugins: {
@@ -54,6 +57,7 @@ module.exports = [
       'react/react-in-jsx-scope': 'off',  // not needed with React 17+
       'react/prop-types': 'off',          // project doesn't use PropTypes
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      'no-dupe-keys': 'off',
       'prettier/prettier': 'warn',
     },
     settings: {

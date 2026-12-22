@@ -28,6 +28,7 @@ const {
 } = require('../services/contributionService');
 const { listUserContributions } = require('../services/userDashboardService');
 const asyncHandler = require('../utils/asyncHandler');
+const { getPagination, getPaginationMetadata } = require('../utils/pagination');
 
 const SUPPORTED_ASSETS = getSupportedAssetCodes();
 const PREPARED_CONTRIBUTION_EXPIRES_IN = '10m';
@@ -125,8 +126,7 @@ router.get('/mine', requireAuth, asyncHandler(async (req, res) => {
 
 // Get contributions for a campaign
 router.get('/campaign/:campaignId', async (req, res) => {
-  const limit = Math.min(parseInt(req.query.limit) || 20, 100);
-  const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+  const { limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
 
   const { rows } = await db.query(
     `SELECT c.id, c.sender_public_key, c.amount, c.asset, c.payment_type,
@@ -144,14 +144,21 @@ router.get('/campaign/:campaignId', async (req, res) => {
        LIMIT 1
      ) wr ON TRUE
      WHERE c.campaign_id = $1
-     ORDER BY c.created_at DESC
+     ORDER BY c.created_at DESC, c.id DESC
      LIMIT $2 OFFSET $3`,
     [req.params.campaignId, limit, offset]
   );
 
   const total = rows[0]?.total_count ?? 0;
   const cleanedRows = rows.map(({ total_count, ...rest }) => rest);
-  res.json({ contributions: cleanedRows, total: Number(total), limit, offset });
+  const normalizedTotal = Number(total);
+  res.json({
+    contributions: cleanedRows,
+    total: normalizedTotal,
+    limit,
+    offset,
+    pagination: getPaginationMetadata({ limit, offset, total: normalizedTotal }),
+  });
 });
 
 // List contributions for the authenticated user (alias for /api/contributions/mine)
@@ -554,7 +561,7 @@ router.post(
         stellar_transaction_id: result.stellarTransactionId,
         message: "Transaction submitted",
         conversion_quote: result.conversionQuote,
-        ...(result.platform_fee_amount != null
+        ...(result.platform_fee_amount !== null && result.platform_fee_amount !== undefined
           ? { platform_fee_amount: result.platform_fee_amount }
           : {}),
       });

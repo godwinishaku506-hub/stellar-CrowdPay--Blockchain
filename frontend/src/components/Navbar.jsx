@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import NotificationDropdown from './NotificationDropdown';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -43,6 +44,25 @@ export default function Navbar() {
   function handleLogout() {
     logout();
     navigate('/');
+  }
+
+  async function handleMarkRead(id) {
+    await api.markNotificationRead(id);
+    setNotifications((current) =>
+      current.map((notification) =>
+        notification.id === id
+          ? { ...notification, read_at: notification.read_at || new Date().toISOString() }
+          : notification
+      )
+    );
+  }
+
+  async function handleMarkAllRead() {
+    await api.markAllNotificationsRead();
+    const readAt = new Date().toISOString();
+    setNotifications((current) =>
+      current.map((notification) => ({ ...notification, read_at: notification.read_at || readAt }))
+    );
   }
 
   return (
