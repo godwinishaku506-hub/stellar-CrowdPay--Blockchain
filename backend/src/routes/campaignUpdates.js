@@ -149,6 +149,8 @@ router.get(
      FROM campaign_updates cu
      JOIN users u ON u.id = cu.author_id
      WHERE cu.campaign_id = $1
+     ORDER BY cu.created_at DESC, cu.id DESC`,
+      [req.params.id],
      ORDER BY cu.created_at DESC, cu.id DESC
      LIMIT $2 OFFSET $3`,
       [req.params.id, pagination.limit, pagination.offset],

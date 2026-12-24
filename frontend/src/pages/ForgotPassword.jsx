@@ -38,6 +38,7 @@ export default function ForgotPassword() {
         {t('forgotPassword.title')}
       </h1>
       <p style={{ color: 'var(--color-text-hint)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
+        Enter your email and we&apos;ll send you a link to reset your password.
         {t('forgotPassword.body')}
       </p>
 
