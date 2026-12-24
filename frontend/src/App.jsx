@@ -16,6 +16,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { DialogProvider } from './context/DialogContext';
+import { applyHeadTags, canonicalUrl } from './lib/seo';
 
 // Heavy, signed-in-only pages are split into their own chunks (#573), so the
 // public landing and campaign pages do not download admin, developer or
@@ -36,6 +37,11 @@ function PageLoading() {
 
 export default function App() {
   const location = useLocation();
+  // #571: one canonical URL per route; campaign pages refine their tags.
+  React.useEffect(() => {
+    applyHeadTags({ canonical: canonicalUrl(location.pathname, location.search) });
+  }, [location.pathname, location.search]);
+
   const hideNavbar =
     location.pathname.startsWith('/widget/') || location.pathname.startsWith('/embed/');
 

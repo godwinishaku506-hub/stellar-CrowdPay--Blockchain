@@ -755,33 +755,10 @@ export default function Campaign() {
 
   useEffect(() => {
     if (!campaign) return;
-    document.title = `${campaign.title} | CrowdPay`;
-
-    // Basic meta tag updates (SPA approach)
-    const updateMeta = (name, content, property = false) => {
-      let el = document.querySelector(
-        property ? `meta[property="${name}"]` : `meta[name="${name}"]`
-      );
-      if (!el) {
-        el = document.createElement('meta');
-        if (property) el.setAttribute('property', name);
-        else el.setAttribute('name', name);
-        document.head.appendChild(el);
-      }
-      el.setAttribute('content', content);
-    };
-
-    updateMeta('description', campaign.description || '');
-    updateMeta('og:title', campaign.title, true);
-    updateMeta('og:description', campaign.description || '', true);
-    updateMeta('og:url', window.location.href, true);
-    if (campaign.cover_image_url) {
-      updateMeta('og:image', campaign.cover_image_url, true);
-      updateMeta('twitter:image', campaign.cover_image_url);
-    }
-    updateMeta('twitter:card', 'summary_large_image');
-    updateMeta('twitter:title', campaign.title);
-    updateMeta('twitter:description', campaign.description || '');
+    // #570: sanitised share metadata; og:url and rel=canonical use the
+    // canonical campaign URL, never the current query string (#571).
+    const canonical = canonicalUrl(`/campaigns/${campaign.id}`);
+    applyHeadTags({ ...campaignMeta(campaign, canonical), canonical });
   }, [campaign]);
 
   if (loadError && !campaign) {
