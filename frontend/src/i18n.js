@@ -27,4 +27,10 @@ i18n
     returnNull: false,
   });
 
+i18n.on('languageChanged', (lng) => {
+  if (typeof document !== 'undefined' && lng) {
+    document.documentElement.lang = lng.split('-')[0];
+  }
+});
+
 export default i18n;

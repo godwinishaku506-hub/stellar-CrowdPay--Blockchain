@@ -2,8 +2,25 @@
   "name": "crowdpay",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
+    "start": "docker compose up",
+    "migrate": "npm run migrate --prefix backend",
+    "seed": "npm run db:seed --prefix backend",
+    "test": "npm run test --prefix backend && npm run test --prefix frontend",
     "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
-    "format": "npm run format --prefix frontend"
+    "format": "npm run format --prefix frontend",
+    "test:e2e": "playwright test",
+    "e2e": "npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
   }
 }

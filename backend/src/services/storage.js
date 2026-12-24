@@ -1,6 +1,18 @@
-const path = require('path');
 const crypto = require('crypto');
-const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { extensionForImageType } = require('../utils/imageType');
+const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+
+/**
+ * Storage key layout (#561): every campaign object lives under
+ * `campaigns/<campaignId>/<kind>/`, so a campaign's objects can be listed and
+ * removed by prefix, and a URL can be checked to belong to one campaign before
+ * anything is deleted.
+ */
+const CAMPAIGN_PREFIX = 'campaigns';
+
+function campaignObjectPrefix(campaignId, kind) {
+  return `${CAMPAIGN_PREFIX}/${campaignId}/${kind}/`;
+}
 
 function createStorageClient() {
   const endpoint = process.env.STORAGE_ENDPOINT;
@@ -41,8 +53,11 @@ async function uploadCampaignCoverImage(campaignId, file) {
     throw new Error('Missing file buffer for upload');
   }
 
-  const extension = path.extname(file.originalname).toLowerCase();
-  const key = `campaigns/${campaignId}/${Date.now()}-${crypto.randomBytes(8).toString('hex')}${extension}`;
+  // Derive the extension from the (already verified) MIME type, never from the
+  // client-supplied filename, so an upload named `x.html` cannot be stored
+  // under an executable-looking key.
+  const extension = extensionForImageType(file.mimetype);
+  const key = `${campaignObjectPrefix(campaignId, 'cover')}${Date.now()}-${crypto.randomBytes(8).toString('hex')}${extension}`;
 
   const client = createStorageClient();
   await client.send(
@@ -58,4 +73,36 @@ async function uploadCampaignCoverImage(campaignId, file) {
   return buildPublicUrl(key);
 }
 
-module.exports = { uploadCampaignCoverImage };
+/**
+ * The storage key behind a public URL built by `buildPublicUrl`, or null when
+ * the URL is not one of ours (other host, other bucket, malformed).
+ */
+function keyFromPublicUrl(url) {
+  if (typeof url !== 'string' || !process.env.STORAGE_ENDPOINT || !process.env.STORAGE_BUCKET) return null;
+  const prefix = buildPublicUrl('');
+  if (!url.startsWith(prefix) || url.length === prefix.length) return null;
+  try {
+    return decodeURIComponent(url.slice(prefix.length));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deletes the object behind `url` if, and only if, it is a key under
+ * `campaigns/<campaignId>/`. Returns whether a delete was sent.
+ */
+async function deleteStoredObjectByUrl(url, campaignId) {
+  const key = keyFromPublicUrl(url);
+  if (!key || !key.startsWith(`${CAMPAIGN_PREFIX}/${campaignId}/`) || key.includes('..')) return false;
+  const client = createStorageClient();
+  await client.send(new DeleteObjectCommand({ Bucket: process.env.STORAGE_BUCKET, Key: key }));
+  return true;
+}
+
+module.exports = {
+  uploadCampaignCoverImage,
+  deleteStoredObjectByUrl,
+  keyFromPublicUrl,
+  campaignObjectPrefix,
+};

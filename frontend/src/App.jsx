@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
-import CreateCampaign from './pages/CreateCampaign';
 import Campaign from './pages/Campaign';
 import CampaignEmbed from './pages/CampaignEmbed';
 import Widget from './pages/Widget';
@@ -10,44 +9,71 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
-import AdminDashboard from './pages/AdminDashboard';
 import AcceptInvite from './pages/AcceptInvite';
-import Developer from './pages/Developer';
-import Dashboard from './pages/Dashboard';
-import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
+import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
+import { DialogProvider } from './context/DialogContext';
+import { applyHeadTags, canonicalUrl } from './lib/seo';
+
+// Heavy, signed-in-only pages are split into their own chunks (#573), so the
+// public landing and campaign pages do not download admin, developer or
+// editor code.
+const CreateCampaign = lazy(() => import('./pages/CreateCampaign'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const Developer = lazy(() => import('./pages/Developer'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Profile = lazy(() => import('./pages/Profile'));
+
+function PageLoading() {
+  return (
+    <div role="status" aria-live="polite" style={{ padding: '3rem 1.25rem', textAlign: 'center' }}>
+      Loading…
+    </div>
+  );
+}
 
 export default function App() {
   const location = useLocation();
-  const hideNavbar = location.pathname.startsWith('/widget/');
+  // #571: one canonical URL per route; campaign pages refine their tags.
+  React.useEffect(() => {
+    applyHeadTags({ canonical: canonicalUrl(location.pathname, location.search) });
+  }, [location.pathname, location.search]);
+
+  const hideNavbar =
+    location.pathname.startsWith('/widget/') || location.pathname.startsWith('/embed/');
 
   return (
     <ThemeProvider>
       <AuthProvider>
-        <ToastProvider>
-        {!hideNavbar && <Navbar />}
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/campaigns/new" element={<CreateCampaign />} />
-          <Route path="/campaigns/:id" element={<Campaign />} />
-          <Route path="/campaigns/:id/invite/:token" element={<AcceptInvite />} />
-          <Route path="/embed/campaigns/:id" element={<CampaignEmbed />} />
-          <Route path="/widget/campaigns/:id" element={<Widget />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/developer" element={<Developer />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/my-contributions" element={<Navigate to="/dashboard?tab=contributions" replace />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        </ToastProvider>
+        <DialogProvider>
+          <ToastProvider>
+            {!hideNavbar && <Navbar />}
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/campaigns/new" element={<CreateCampaign />} />
+              <Route path="/campaigns/:id" element={<Campaign />} />
+              <Route path="/campaigns/:id/invite/:token" element={<AcceptInvite />} />
+              <Route path="/embed/campaigns/:id" element={<CampaignEmbed />} />
+              <Route path="/widget/campaigns/:id" element={<Widget />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/developer" element={<Developer />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route
+                path="/my-contributions"
+                element={<Navigate to="/dashboard?tab=contributions" replace />}
+              />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </ToastProvider>
+        </DialogProvider>
       </AuthProvider>
     </ThemeProvider>
   );

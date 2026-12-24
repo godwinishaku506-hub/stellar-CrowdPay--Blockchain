@@ -7,7 +7,8 @@ import NotificationDropdown from './NotificationDropdown';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const language = (i18n.resolvedLanguage || i18n.language || 'en').split('-')[0];
@@ -15,6 +16,7 @@ export default function Navbar() {
   const [notifications, setNotifications] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const bellRef = useRef(null);
+  const bellBtnRef = useRef(null);
 
   const unread = notifications.filter((n) => !n.read_at).length;
 
@@ -23,10 +25,39 @@ export default function Navbar() {
       setNotifications([]);
       return;
     }
+
+    let intervalId = null;
     const fetchNotifs = () => api.getNotifications().then(setNotifications).catch(() => {});
-    fetchNotifs();
-    const id = setInterval(fetchNotifs, 30_000);
-    return () => clearInterval(id);
+
+    const startPolling = () => {
+      if (intervalId !== null) return;
+      fetchNotifs();
+      intervalId = setInterval(fetchNotifs, 30_000);
+    };
+
+    const stopPolling = () => {
+      if (intervalId === null) return;
+      clearInterval(intervalId);
+      intervalId = null;
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    if (document.visibilityState === 'visible') {
+      startPolling();
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [user]);
 
   // Close dropdown when clicking outside
@@ -37,9 +68,32 @@ export default function Navbar() {
         setShowDropdown(false);
       }
     }
+    function handleKey(e) {
+      if (e.key === 'Escape') {
+        setShowDropdown(false);
+        bellBtnRef.current?.focus();
+      }
+    }
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, [showDropdown]);
+
+  function handleMarkRead(id) {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n))
+    );
+  }
+
+  async function handleMarkAllRead() {
+    await api.markAllNotificationsRead().catch(() => {});
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() }))
+    );
+  }
 
   function handleLogout() {
     logout();
@@ -63,6 +117,13 @@ export default function Navbar() {
     setNotifications((current) =>
       current.map((notification) => ({ ...notification, read_at: notification.read_at || readAt }))
     );
+  function handleMarkRead(id) {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
+  }
+
+  async function handleMarkAllRead() {
+    await api.markAllNotificationsRead().catch(() => {});
+    setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })));
   }
 
   return (
@@ -79,12 +140,23 @@ export default function Navbar() {
         <div className="nav-links">
           <select
             value={language}
-            onChange={(e) => i18n.changeLanguage(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              i18n.changeLanguage(next);
+              try {
+                localStorage.setItem('i18nextLng', next);
+              } catch {
+                // Ignore storage errors in restricted browsing modes.
+              }
+              if (typeof document !== 'undefined') {
+                document.documentElement.lang = next;
+              }
+            }}
             aria-label={t('nav.selectLanguage')}
             style={styles.languageSelect}
           >
-            <option value="en">EN</option>
-            <option value="fr">FR</option>
+            <option value="en">EN — English</option>
+            <option value="fr">FR — Français</option>
           </select>
           {user ? (
             <>
@@ -95,12 +167,48 @@ export default function Navbar() {
               >
                 {t('nav.startCampaign')}
               </Link>
-              <span style={styles.name} aria-hidden="true">{user.name}</span>
+              <Link
+                to="/dashboard"
+                style={styles.link}
+                aria-current={pathname === '/dashboard' ? 'page' : undefined}
+              >
+                Dashboard
+              </Link>
+              <Link
+                to="/developer"
+                style={styles.link}
+                aria-current={pathname === '/developer' ? 'page' : undefined}
+              >
+                Developer
+              </Link>
+              <Link
+                to="/profile"
+                style={styles.link}
+                aria-current={pathname === '/profile' ? 'page' : undefined}
+              >
+                Settings
+              </Link>
+              {(user.role === 'admin' || user.is_admin) && (
+                <Link
+                  to="/admin"
+                  style={styles.link}
+                  aria-current={pathname === '/admin' ? 'page' : undefined}
+                >
+                  Admin
+                </Link>
+              )}
+              <span style={styles.name} aria-hidden="true">
+                {user.name}
+              </span>
               <div style={styles.bellWrap} ref={bellRef}>
                 <button
+                  ref={bellBtnRef}
                   onClick={() => setShowDropdown((v) => !v)}
+                  aria-haspopup="menu"
+                  aria-expanded={showDropdown}
+                  aria-controls="notification-menu"
                   style={styles.bellBtn}
-                  aria-label={`${unread} unread notifications`}
+                  aria-label={t('nav.notificationsAria', { count: unread })}
                 >
                   🔔
                   {unread > 0 && <span style={styles.badge}>{unread}</span>}
@@ -114,13 +222,22 @@ export default function Navbar() {
                   />
                 )}
               </div>
-              <button onClick={handleLogout} className="btn-secondary" style={{ padding: '0.4rem 0.9rem' }}>
+              <button
+                onClick={handleLogout}
+                className="btn-secondary"
+                style={{ padding: '0.4rem 0.9rem' }}
+              >
                 {t('nav.logout')}
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" style={styles.link} aria-current={pathname === '/login' ? 'page' : undefined}>
+              <Link
+                to="/login"
+                state={{ from: location.pathname + location.search }}
+                style={styles.link}
+                aria-current={pathname === '/login' ? 'page' : undefined}
+              >
                 {t('nav.login')}
               </Link>
               <Link to="/register" aria-current={pathname === '/register' ? 'page' : undefined}>
@@ -137,10 +254,23 @@ export default function Navbar() {
 }
 
 const styles = {
-  nav: { background: 'var(--color-bg)', borderBottom: '1px solid var(--color-border)', position: 'sticky', top: 0, zIndex: 10 },
+  nav: {
+    background: 'var(--color-bg)',
+    borderBottom: '1px solid var(--color-border)',
+    position: 'sticky',
+    top: 0,
+    zIndex: 10,
+  },
   logo: { fontWeight: 800, fontSize: '1.15rem', color: 'var(--color-accent)' },
   link: { color: 'var(--color-text-secondary)', fontWeight: 500, fontSize: '0.9rem' },
-  name: { color: 'var(--color-text-secondary)', fontSize: '0.85rem', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  name: {
+    color: 'var(--color-text-secondary)',
+    fontSize: '0.85rem',
+    maxWidth: '140px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
   languageSelect: {
     background: 'transparent',
     border: '1px solid var(--color-border)',
@@ -148,5 +278,26 @@ const styles = {
     padding: '0.35rem 0.55rem',
     color: 'var(--color-text-secondary)',
     fontSize: '0.85rem',
+  },
+  bellWrap: { position: 'relative' },
+  bellBtn: {
+    position: 'relative',
+    background: 'transparent',
+    border: 'none',
+    fontSize: '1.15rem',
+    lineHeight: '1',
+    cursor: 'pointer',
+    padding: '0.35rem',
+  },
+  badge: {
+    position: 'absolute',
+    top: '-2px',
+    right: '-4px',
+    background: 'var(--color-accent)',
+    color: '#fff',
+    borderRadius: '999px',
+    fontSize: '0.65rem',
+    fontWeight: 700,
+    padding: '1px 5px',
   },
 };

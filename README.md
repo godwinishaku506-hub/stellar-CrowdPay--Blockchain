@@ -1,6 +1,6 @@
 # CrowdPay
 
-[![CI](https://github.com/Savitura/crowdpay/actions/workflows/ci.yml/badge.svg)](https://github.com/Savitura/crowdpay/actions/workflows/ci.yml)
+[![CI](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/actions/workflows/ci.yml/badge.svg)](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/actions/workflows/ci.yml)
 
 **Blockchain-powered crowdfunding for the internet.**
 
@@ -21,6 +21,9 @@ CrowdPay lets creators, startups, and communities raise funds globally. Each cam
 ---
 
 ## Architecture
+
+For the detailed request and data-flow diagram, see
+[`backend/docs/architecture-data-flow.md`](backend/docs/architecture-data-flow.md).
 
 ```
 Browser  ──────────────────────────────────────────────────────────────
@@ -55,7 +58,7 @@ Backend  ───────────────────────�
 ## Project Structure
 
 ```
-crowdpay/
+stellar-CrowdPay--Blockchain/
 ├── backend/
 │   ├── src/
 │   │   ├── config/          # env, database, stellar client, logger, constants
@@ -86,9 +89,10 @@ crowdpay/
 ### With Docker (recommended)
 
 ```bash
-git clone https://github.com/Savitura/crowdpay
-cd crowdpay
-cp backend/.env.example backend/.env
+git clone https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain.git
+cd stellar-CrowdPay--Blockchain
+cp .env.example .env                  # docker compose DB credentials
+cp backend/.env.example backend/.env  # backend config (single source of truth)
 docker compose up
 ```
 
@@ -105,32 +109,39 @@ The database schema is applied automatically. Hot-reload is active for both proc
 ```bash
 # Prerequisites: Node.js 20+, PostgreSQL 15+
 
-cd backend && npm install && cp .env.example .env
-# Fill in .env (see Environment Variables below)
-npm run migrate:fresh
+# Run from the repository root:
+npm install
+cp backend/.env.example backend/.env
+# Fill in backend/.env (see Environment Variables below)
+npm run migrate:fresh --prefix backend
 
-cd ../frontend && npm install
-
-# Two terminals:
-cd backend  && npm run dev   # http://localhost:3001
-cd frontend && npm run dev   # http://localhost:5173
+# In two terminals, from the repository root:
+npm run dev --prefix backend   # http://localhost:3001
+npm run dev --prefix frontend  # http://localhost:5173
 ```
+
+### Root-level commands
+
+Run these from the repository root after installing dependencies:
+
+| Command | Action |
+|---|---|
+| `npm run start` | Start the Docker Compose services |
+| `npm run migrate` | Apply pending backend database migrations |
+| `npm run seed` | Seed the configured database |
+| `npm test` | Run backend and frontend tests |
+| `npm run lint` | Lint backend and frontend |
+| `npm run e2e` | Run the Playwright end-to-end suite |
 
 ### Environment Variables
 
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `JWT_SECRET` | Random 32+ char secret |
-| `STELLAR_NETWORK` | `testnet` or `mainnet` |
-| `STELLAR_HORIZON_URL` | Horizon endpoint URL |
-| `PLATFORM_SECRET_KEY` | Stellar secret key for the platform co-signer wallet |
-| `USDC_ISSUER` | USDC issuer (`GBBD47...` on testnet) |
-| `WALLET_SECRET_LOCAL_KEK` | Base64-encoded key-encryption key for stored secrets |
-| `FRONTEND_URL` | Allowed CORS origin (dev: `http://localhost:5173`) |
-| `SMTP_HOST` / `EMAIL_SERVICE_API_KEY` | Email delivery (optional in dev) |
-| `PERSONA_API_KEY` / `PERSONA_TEMPLATE_ID` | KYC provider (optional in dev) |
-| `AWS_ACCESS_KEY_ID` + S3 vars | Image uploads (optional in dev) |
+[`backend/.env.example`](backend/.env.example) is the single source of truth. It lists every variable the
+backend reads, with comments. Its uncommented values are either hard-required (the server refuses to start without
+`DATABASE_URL`, `JWT_SECRET`, `API_KEY_PEPPER`, `PLATFORM_SECRET_KEY`, `STELLAR_NETWORK`, `STELLAR_HORIZON_URL`,
+`USDC_ISSUER`, and a valid `WALLET_SECRET_LOCAL_KEK` or AWS KMS config) or safe local-development defaults. The
+values marked DEV-ONLY are rejected when `NODE_ENV=production` or `STELLAR_NETWORK=mainnet`.
+
+The root [`.env.example`](.env.example) only holds the `POSTGRES_*` credentials used by `docker compose`.
 
 Generate a platform keypair:
 ```bash
@@ -153,6 +164,26 @@ cd frontend && npm test       # Vitest
 
 ---
 
+## Campaign embeds
+
+The `/embed/campaigns/:id` and `/widget/campaigns/:id` routes accept optional query parameters:
+
+| Parameter | Supported values | Default |
+|---|---|---|
+| `theme` | `light`, `dark` | `light` |
+| `size` | `small`, `medium`, `large` | `medium` |
+| `cta` | URL-encoded link label | `Back this campaign` for `/embed`; `Fund on CrowdPay ->` for `/widget` |
+
+For example:
+
+```text
+/embed/campaigns/123?theme=dark&size=large&cta=Support%20this%20campaign
+```
+
+Unsupported theme or size values, and an empty CTA label, use their defaults. Embed descriptions and campaign updates render a limited Markdown format; raw HTML is escaped rather than interpreted. Campaign descriptions on the main campaign page remain plain text.
+
+---
+
 ## Key Concepts
 
 **Campaign wallet**: Each campaign has a dedicated Stellar account with a 2-of-2 multisig threshold — contributions go directly to it. The platform co-signer key is required for withdrawals.
@@ -167,10 +198,48 @@ cd frontend && npm test       # Vitest
 
 ---
 
-## Part of Savitura
+## Operations
 
-- **[Fluxa](https://github.com/Savitura/Fluxa)** — the payment infrastructure layer
-- **[SaviTools](https://github.com/Savitura/Savitools)** — developer tools for Stellar builders
+### Security audit trails & CSRF
+
+Admins can list login lockouts, read the login audit trail and unlock accounts under `/api/admin/security/*`;
+every API-key request is recorded with its key, endpoint class, outcome and a redacted IP/user agent. Cookie-
+authenticated writes must carry an allowlisted `Origin`. The CSRF review, endpoints and stored fields are in
+[`backend/docs/security-csrf-and-audit.md`](backend/docs/security-csrf-and-audit.md).
+
+### Database backups & restore
+
+The production PostgreSQL database holds custodial wallet ciphertexts and KYC references, so it is backed up
+nightly and protected with point-in-time recovery (PITR). Backups are encrypted at rest (age/GPG) before leaving
+the host, retained per the schedule below, and restores are rehearsed every quarter.
+
+| Layer | What | Retention |
+|---|---|---|
+| Nightly `pg_dump` (custom format, encrypted) | Full logical backup, uploaded to off-host object storage | 30 daily, 12 weekly, 12 monthly |
+| WAL archiving (PITR) | Continuous `archive_command` shipping to object storage | 14 days |
+| Quarterly restore drill | Restore latest dump + PITR replay into a scratch instance and verify | Evidence recorded in the runbook |
+
+The nightly job runs as the `backup` sidecar in `docker-compose.prod.yml` (see `BACKUP_*` env vars). To take or
+restore a backup manually:
+
+```bash
+# Nightly dump (encrypted, uploaded)
+./scripts/backup.sh
+
+# Restore into a scratch database (never against production)
+./scripts/restore.sh --target crowdpay_restore --from latest
+```
+
+Full procedures — PITR configuration, encryption key handling, retention policy, and the quarterly restore drill
+checklist — live in [`backend/docs/backup_restore.md`](backend/docs/backup_restore.md). **Do not run destructive
+migrations without a verified backup taken in the last 24 hours.**
+
+---
+
+## Project links
+
+- [Source repository](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain)
+- [Issues and feature requests](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/issues)
 
 ---
 

@@ -1,9 +1,32 @@
 const { body, query, validationResult } = require('express-validator');
 const { Keypair } = require('@stellar/stellar-sdk');
 const { getSupportedAssetCodes } = require('../services/stellarService');
+const { sendErrorResponse } = require('./errorHandler');
+const { tryParseAmountToStroops } = require('../utils/amounts');
+
+/**
+ * express-validator check for a Stellar amount: a plain decimal (no
+ * exponent, at most 7 decimal places) greater than zero. Uses the same rules
+ * as parseAmountToStroops, so anything that passes validation also parses;
+ * isFloat() accepted "1e5" or 8-decimal values that later threw (500).
+ */
+function isPositiveStellarAmount(value) {
+  const stroops = tryParseAmountToStroops(value);
+  return stroops !== null && stroops > 0n;
+}
+const AMOUNT_FORMAT_HINT = 'a positive decimal number with at most 7 decimal places';
 
 const SUPPORTED_ASSETS = getSupportedAssetCodes();
-const VALID_CAMPAIGN_STATUSES = ['active', 'funded', 'closed', 'failed'];
+const VALID_CAMPAIGN_STATUSES = [
+  'active',
+  'funded',
+  'in_progress',
+  'completed',
+  'closed',
+  'withdrawn',
+  'failed',
+  'suspended',
+];
 const VALID_ORDER_BY = ['newest', 'ending_soon', 'most_funded', 'most_backed', 'closest_to_goal', 'trending'];
 const VALID_CATEGORIES = [
   'technology', 'community', 'arts', 'education',
@@ -104,8 +127,8 @@ const createCampaignValidation = [
   body('target_amount')
     .exists()
     .withMessage('Target amount is required')
-    .isFloat({ gt: 0 })
-    .withMessage('Target amount must be greater than zero'),
+    .custom(isPositiveStellarAmount)
+    .withMessage(`Target amount must be ${AMOUNT_FORMAT_HINT}`),
   body('asset_type')
     .notEmpty()
     .withMessage('Asset type is required')
@@ -125,12 +148,12 @@ const createCampaignValidation = [
     }),
   body('min_contribution')
     .optional({ nullable: true, checkFalsy: true })
-    .isFloat({ gt: 0 })
-    .withMessage('Minimum contribution must be greater than zero'),
+    .custom(isPositiveStellarAmount)
+    .withMessage(`Minimum contribution must be ${AMOUNT_FORMAT_HINT}`),
   body('max_contribution')
     .optional({ nullable: true, checkFalsy: true })
-    .isFloat({ gt: 0 })
-    .withMessage('Maximum contribution must be greater than zero')
+    .custom(isPositiveStellarAmount)
+    .withMessage(`Maximum contribution must be ${AMOUNT_FORMAT_HINT}`)
     .custom((value, { req }) => {
       if (value && req.body.min_contribution && parseFloat(value) <= parseFloat(req.body.min_contribution)) {
         throw new Error('Maximum contribution must be greater than minimum contribution');
@@ -142,8 +165,8 @@ const createCampaignValidation = [
     }),
   body('max_per_user')
     .optional({ nullable: true, checkFalsy: true })
-    .isFloat({ gt: 0 })
-    .withMessage('Per-contributor cap must be greater than zero')
+    .custom(isPositiveStellarAmount)
+    .withMessage(`Per-contributor cap must be ${AMOUNT_FORMAT_HINT}`)
     .custom((value, { req }) => {
       if (value && req.body.min_contribution && parseFloat(value) <= parseFloat(req.body.min_contribution)) {
         throw new Error('Per-contributor cap must be greater than minimum contribution');
@@ -182,6 +205,81 @@ const createCampaignValidation = [
     .withMessage(`category must be one of: ${VALID_CATEGORIES.join(', ')}`),
 ];
 
+const UPDATE_CAMPAIGN_FIELDS = [
+  'title',
+  'description',
+  'deadline',
+  'escrow_contract_id',
+  'milestones_contract_id',
+];
+
+const updateCampaignValidation = [
+  body().custom((value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error('Request body must be an object');
+    }
+
+    const unknownField = Object.keys(value).find((field) => !UPDATE_CAMPAIGN_FIELDS.includes(field));
+    if (unknownField) throw new Error(`Cannot update field: ${unknownField}`);
+    const hasEffectiveUpdate = Object.entries(value).some(([field, fieldValue]) =>
+      field !== 'deadline' || (fieldValue !== '' && fieldValue !== null)
+    );
+    if (!hasEffectiveUpdate) throw new Error('No valid fields to update');
+    return true;
+  }),
+  body('title')
+    .optional()
+    .isString()
+    .withMessage('Title must be a string')
+    .bail()
+    .customSanitizer(stripHtml)
+    .notEmpty()
+    .withMessage('Title cannot be empty')
+    .bail()
+    .isLength({ max: 100 })
+    .withMessage('Title must be at most 100 characters'),
+  body('description')
+    .optional()
+    .isString()
+    .withMessage('Description must be a string')
+    .bail()
+    .customSanitizer(stripHtml)
+    .isLength({ max: 1000 })
+    .withMessage('Description must be at most 1000 characters'),
+  body('deadline')
+    .optional({ nullable: true })
+    .isString()
+    .withMessage('Deadline must be a string')
+    .bail()
+    .if((value) => value !== '')
+    .isISO8601({ strict: true })
+    .withMessage('Deadline must be a valid date')
+    .bail()
+    .custom((value) => {
+      if (value === '') return true;
+      const deadline = new Date(value);
+      const today = new Date();
+      deadline.setHours(0, 0, 0, 0);
+      today.setHours(0, 0, 0, 0);
+      return deadline >= today;
+    })
+    .withMessage('Deadline cannot be in the past'),
+  body('escrow_contract_id')
+    .optional({ nullable: true })
+    .isString()
+    .withMessage('escrow_contract_id must be a string')
+    .bail()
+    .isLength({ max: 56 })
+    .withMessage('escrow_contract_id must be at most 56 characters'),
+  body('milestones_contract_id')
+    .optional({ nullable: true })
+    .isString()
+    .withMessage('milestones_contract_id must be a string')
+    .bail()
+    .isLength({ max: 56 })
+    .withMessage('milestones_contract_id must be at most 56 characters'),
+];
+
 const createCampaignUpdateValidation = [
   body('title')
     .customSanitizer(stripHtml)
@@ -207,8 +305,8 @@ const contributionQuoteValidation = [
   query('dest_amount')
     .notEmpty()
     .withMessage('dest_amount is required')
-    .isFloat({ gt: 0 })
-    .withMessage('dest_amount must be greater than zero'),
+    .custom(isPositiveStellarAmount)
+    .withMessage(`dest_amount must be ${AMOUNT_FORMAT_HINT}`),
 ];
 
 const contributionValidation = [
@@ -222,8 +320,8 @@ const contributionValidation = [
   body('amount')
     .exists()
     .withMessage('amount is required')
-    .isFloat({ gt: 0 })
-    .withMessage('amount must be greater than zero'),
+    .custom(isPositiveStellarAmount)
+    .withMessage(`amount must be ${AMOUNT_FORMAT_HINT}`),
   body('send_asset')
     .notEmpty()
     .withMessage('send_asset is required')
@@ -234,6 +332,13 @@ const contributionValidation = [
     .customSanitizer(stripHtml)
     .isLength({ max: 50 })
     .withMessage('Display name must be at most 50 characters'),
+];
+
+const updateUserValidation = [
+  body('name')
+    .customSanitizer(stripHtml)
+    .notEmpty()
+    .withMessage('name is required'),
 ];
 
 const withdrawalValidation = [
@@ -247,8 +352,8 @@ const withdrawalValidation = [
   body('amount')
     .exists()
     .withMessage('amount is required')
-    .isFloat({ gt: 0 })
-    .withMessage('amount must be greater than zero'),
+    .custom(isPositiveStellarAmount)
+    .withMessage(`amount must be ${AMOUNT_FORMAT_HINT}`),
   body('destination_key')
     .notEmpty()
     .withMessage('destination_key is required')
@@ -292,28 +397,46 @@ const getCampaignsValidation = [
     .withMessage('offset must be a non-negative integer'),
 ];
 
+/** { field: message } for the first error on each field. */
+function fieldErrors(errors) {
+  const fields = {};
+  for (const e of errors) {
+    const name = e.path || e.param;
+    if (name && !(name in fields)) fields[name] = e.msg;
+  }
+  return fields;
+}
+
 function validateRequest(req, res, next) {
   const result = validationResult(req);
   if (result.isEmpty()) return next();
 
-  return res.status(400).json({ errors: result.array() });
+  const errors = result.array();
+  // `errors` (the raw express-validator list) is kept for existing clients.
+  return sendErrorResponse(res, 400, errors[0].msg, fieldErrors(errors), 'VALIDATION_ERROR', { errors });
 }
 
 function validateRequestAsError(req, res, next) {
   const result = validationResult(req);
   if (result.isEmpty()) return next();
 
-  return res.status(400).json({ error: result.array()[0].msg });
+  const errors = result.array();
+  return sendErrorResponse(res, 400, errors[0].msg, fieldErrors(errors), 'VALIDATION_ERROR');
 }
 
 module.exports = {
+  VALID_CAMPAIGN_STATUSES,
+  VALID_ORDER_BY,
+  VALID_CATEGORIES,
   registerValidation,
+  updateUserValidation,
   loginValidation,
   forgotPasswordValidation,
   resetPasswordValidation,
   passwordValidation,
   validateRequestAsError,
   createCampaignValidation,
+  updateCampaignValidation,
   createCampaignUpdateValidation,
   contributionValidation,
   contributionQuoteValidation,

@@ -9,9 +9,10 @@ CrowdPay uses [GrantFox](https://grantfox.xyz) to fund and coordinate open-sourc
 ### Docker (fastest)
 
 ```bash
-git clone https://github.com/Savitura/crowdpay.git
-cd crowdpay
-cp backend/.env.example backend/.env
+git clone https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain.git
+cd stellar-CrowdPay--Blockchain
+cp .env.example .env                  # docker compose DB credentials
+cp backend/.env.example backend/.env  # backend config (single source of truth)
 docker compose up
 ```
 
@@ -42,12 +43,13 @@ curl "https://friendbot.stellar.org?addr=<PLATFORM_PUBLIC_KEY>"
 
 ## Picking Up an Issue
 
-1. Find an open, unassigned issue in [GitHub Issues](https://github.com/Savitura/crowdpay/issues)
+1. Find an open, unassigned issue in [GitHub Issues](https://github.com/godwinishaku506-hub/stellar-CrowdPay--Blockchain/issues)
 2. Comment to claim it — wait for assignment before starting
 3. Fork and branch off `main`: `feat/issue-<number>-short-description`
 4. Stay current with `git rebase origin/main`
 
 Read the full issue body before writing any code. Each issue has an acceptance criteria checklist — that's what your PR needs to satisfy.
+Use the [issue triage guide](docs/issue-triage.md) to understand labels and set backlog priority.
 
 ---
 
@@ -130,11 +132,15 @@ All tests must pass before submitting a PR. CI runs the same suite on every push
 
 - **Backend**: follow the patterns in `src/routes/` and `src/services/`; 2-space indent; single quotes; no semicolons debate — match what's already there
 - **Frontend**: functional components only; follow the existing page/component structure
-- **Database**: schema changes go in a new `db/migrations/` file — never edit `schema.sql`
+- **Database**: schema changes go in a new `db/migrations/` file named `YYYYMMDDHHMMSS_description.sql` using the current UTC time — never edit `schema.sql` or rename existing migrations
 - **Comments**: only add one if the *why* is genuinely non-obvious. Don't describe what the code does
 - **No extra files**: don't add `.md` docs, `NOTES.md`, `TODO.md`, config files, or example scripts unless the issue asks for them
 
 ---
+
+## Secrets and dependencies
+
+Never commit `.env` files or keys. Install the secret-scanning pre-commit hook (`pre-commit install`) before your first commit. [docs/security-tooling.md](docs/security-tooling.md) covers the hook, the CI dependency audit and its allowlist, and Dependabot.
 
 ## Opening a PR
 
