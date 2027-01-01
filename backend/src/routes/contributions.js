@@ -41,6 +41,7 @@ const { decodeCursor, pageWithCursor } = require('../utils/pagination');
 /** Cursor namespace for the per-campaign backer wall. */
 const BACKER_WALL_SORT = 'contributions_newest';
 const asyncHandler = require('../utils/asyncHandler');
+const { getPagination, getPaginationMetadata } = require('../utils/pagination');
 const { findVisibleCampaign } = require('../utils/campaignVisibility');
 const { parseAmountToStroops, parseUserAmount, formatStroops } = require('../utils/amounts');
 const { sendErrorResponse } = require('../middleware/errorHandler');
@@ -179,6 +180,9 @@ router.get('/mine', requireAuth, asyncHandler(async (req, res) => {
   res.json(rows);
 }));
 
+// Get contributions for a campaign
+router.get('/campaign/:campaignId', async (req, res) => {
+  const { limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
 // Get contributions for a campaign (public endpoint — sensitive fields are redacted for unauthenticated/unauthorised callers)
 router.get('/campaign/:campaignId', publicContributionReadLimiter, optionalAuth, async (req, res) => {
   // A soft-deleted campaign's backer wall (contributor data) is not public.
@@ -249,6 +253,21 @@ router.get('/campaign/:campaignId', publicContributionReadLimiter, optionalAuth,
        ORDER BY created_at DESC
        LIMIT 1
      ) wr ON TRUE
+     WHERE c.campaign_id = $1
+     ORDER BY c.created_at DESC, c.id DESC
+     LIMIT $2 OFFSET $3`,
+    [req.params.campaignId, limit, offset]
+  );
+
+  const total = rows[0]?.total_count ?? 0;
+  const cleanedRows = rows.map(({ total_count, ...rest }) => rest);
+  const normalizedTotal = Number(total);
+  res.json({
+    contributions: cleanedRows,
+    total: normalizedTotal,
+    limit,
+    offset,
+    pagination: getPaginationMetadata({ limit, offset, total: normalizedTotal }),
      WHERE c.campaign_id = $1 ${keysetFilter}
      ORDER BY c.created_at DESC, c.id DESC
      LIMIT ${limitParam} ${offsetClause}`,

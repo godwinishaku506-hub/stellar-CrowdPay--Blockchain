@@ -15,6 +15,9 @@ export default function NotFound() {
     >
       <div style={styles.code}>404</div>
       <h1 style={styles.heading}>Page not found</h1>
+      <p style={styles.sub}>
+        The page you&apos;re looking for doesn&apos;t exist or has been moved.
+      </p>
       <p style={styles.sub}>The page you're looking for doesn't exist or has been moved.</p>
       <div style={styles.suggestions}>
         <p style={styles.suggestionsTitle}>You might be looking for:</p>

@@ -31,6 +31,7 @@ const {
   validateRequest,
 } = require('../middleware/validation');
 const asyncHandler = require('../utils/asyncHandler');
+const { getPagination, getPaginationMetadata } = require('../utils/pagination');
 const { decodeCursor, pageWithCursor } = require('../utils/pagination');
 
 /** Listing sorts that support keyset (cursor) pagination. */
@@ -190,6 +191,7 @@ const publicReadLimiter = rateLimit({
 });
 
 function normalizeMilestonesInput(input) {
+  if (input === null || input === undefined) return [];
   if (input == null) return []; // eslint-disable-line eqeqeq
   if (!Array.isArray(input)) {
     throw new Error('milestones must be an array');
@@ -280,6 +282,8 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
    *                   items:
    *                     type: object
    */
+  const { search, status, asset, sort = 'newest' } = req.query;
+  const { limit, offset } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
   const { search, status, asset, category, sort = 'newest' } = req.query;
   const limit = Math.min(Number(req.query.limit || 20), 100);
   const offset = Math.max(Number(req.query.offset || 0), 0);
@@ -367,6 +371,11 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
 
   const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
   const sortExpressions = {
+    newest: 'c.created_at DESC, c.id DESC',
+    ending_soon: 'c.deadline ASC NULLS LAST, c.id DESC',
+    most_funded: 'c.raised_amount DESC, c.id DESC',
+    most_backed: '(SELECT COUNT(*) FROM contributions ctr WHERE ctr.campaign_id = c.id) DESC, c.id DESC',
+    closest_to_goal: '(c.raised_amount / NULLIF(c.target_amount, 0)) DESC NULLS LAST, c.raised_amount DESC, c.id DESC',
     newest: 'c.created_at DESC',
     ending_soon: 'c.deadline ASC NULLS LAST',
     most_funded: 'c.raised_amount DESC',
@@ -405,6 +414,13 @@ router.get('/', getCampaignsValidation, validateRequest, asyncHandler(async (req
   `;
   const result = await db.query(query, queryParams);
 
+  res.json({
+    total,
+    limit,
+    offset,
+    pagination: getPaginationMetadata({ limit, offset, total }),
+    campaigns: result.rows,
+  });
   const payload = { total, limit, offset, campaigns: result.rows };
   cache.set(cacheKey, payload, 30_000); // 30 s TTL
   res.json(payload);
@@ -1318,6 +1334,33 @@ router.post(
     }
   }
 );
+
+router.get('/:id/updates', asyncHandler(async (req, res) => {
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
+  const offset = Math.max(0, Number(req.query.offset) || 0);
+  const { rows } = await db.query(
+    `SELECT cu.id, cu.campaign_id, cu.author_id, cu.title, cu.body, cu.created_at, u.name AS author_name
+     FROM campaign_updates cu
+     JOIN users u ON u.id = cu.author_id
+     WHERE cu.campaign_id = $1
+     ORDER BY cu.created_at DESC, cu.id DESC
+     LIMIT $2 OFFSET $3`,
+    [req.params.id, limit, offset]
+  );
+  res.json(rows);
+}));
+
+router.post('/:id/updates', requireAuth, requireCampaignMember('owner', 'manager'), createCampaignUpdateValidation, validateRequest, asyncHandler(async (req, res) => {
+  const { title, body } = req.body;
+
+  const { rows } = await db.query(
+    `INSERT INTO campaign_updates (campaign_id, author_id, title, body)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id, campaign_id, author_id, title, body, created_at`,
+    [req.params.id, req.user.userId, title.trim(), body.trim()]
+  );
+  res.status(201).json(rows[0]);
+}));
 
 // POST /campaigns/:id/members — owner invites a user by email
 router.post('/:id/members', requireAuth, requireCampaignMember('owner'), asyncHandler(async (req, res) => {

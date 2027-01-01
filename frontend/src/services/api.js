@@ -163,6 +163,15 @@ async function refresh() {
         throw new Error(error);
       }
 
+    if (!res.ok) {
+      const text = await res.text();
+      let error = "Refresh failed";
+      try {
+        const data = JSON.parse(text);
+        error = data.error || error;
+      } catch {
+        // Keep the generic refresh error when the response is not JSON.
+      }
       const data = await res.json();
       return data;
     } finally {
@@ -185,7 +194,9 @@ async function logout() {
     try {
       const data = JSON.parse(text);
       error = data.error || error;
-    } catch {}
+    } catch {
+      // Keep the generic logout error when the response is not JSON.
+    }
     throw new Error(error);
   }
 

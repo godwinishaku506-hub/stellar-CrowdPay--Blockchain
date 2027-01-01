@@ -100,6 +100,23 @@ export default function Navbar() {
     navigate('/');
   }
 
+  async function handleMarkRead(id) {
+    await api.markNotificationRead(id);
+    setNotifications((current) =>
+      current.map((notification) =>
+        notification.id === id
+          ? { ...notification, read_at: notification.read_at || new Date().toISOString() }
+          : notification
+      )
+    );
+  }
+
+  async function handleMarkAllRead() {
+    await api.markAllNotificationsRead();
+    const readAt = new Date().toISOString();
+    setNotifications((current) =>
+      current.map((notification) => ({ ...notification, read_at: notification.read_at || readAt }))
+    );
   function handleMarkRead(id) {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
   }
