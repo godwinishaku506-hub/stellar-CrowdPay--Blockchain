@@ -232,11 +232,13 @@ export default function DepositModal({ onClose, onSuccess }) {
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'deposit-form-error' : undefined}
                 />
               </div>
 
               {error && (
-                <p className="alert alert--error" style={{ marginTop: '0.85rem' }} role="alert">
+                <p id="deposit-form-error" className="alert alert--error" style={{ marginTop: '0.85rem' }} role="alert">
                   {error}
                 </p>
               )}

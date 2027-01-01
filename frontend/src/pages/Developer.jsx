@@ -173,7 +173,7 @@ export default function Developer() {
         <code style={{ fontSize: '0.85rem' }}>backend/docs/webhooks-integration.md</code> for HMAC
         verification.
       </p>
-      {error && <p style={{ color: 'var(--color-status-error)', marginBottom: '1rem' }}>{error}</p>}
+      {error && <p role="alert" aria-live="assertive" style={{ color: 'var(--color-status-error)', marginBottom: '1rem' }}>{error}</p>}
       {loading && <p style={{ color: 'var(--color-text-hint)' }}>Loading…</p>}
 
       <section style={{ marginBottom: '2.5rem' }}>
@@ -216,6 +216,7 @@ export default function Developer() {
             value={newKeyLabel}
             onChange={(e) => setNewKeyLabel(e.target.value)}
             placeholder="Label"
+            aria-label="API key label"
             style={{ minWidth: '160px' }}
           />
           <span style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>Scopes:</span>
@@ -324,6 +325,7 @@ export default function Developer() {
             value={hookUrl}
             onChange={(e) => setHookUrl(e.target.value)}
             placeholder="https://example.com/crowdpay-webhook"
+            aria-label="Webhook URL"
             required
           />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
